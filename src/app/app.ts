@@ -78,8 +78,8 @@ class ReactiveCase implements EditableCase {
     selector: 'signal-form-case',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [SignalField],
-    template: `@for (key of keys; track key) {
-        <signal-field [field]="tree[key]" />
+    template: `@for (field of fields; track $index) {
+        <signal-field [field]="field" />
     }`,
 })
 class SignalFormCase implements EditableCase {
@@ -88,6 +88,8 @@ class SignalFormCase implements EditableCase {
     readonly model = signal<Record<string, string>>(Object.fromEntries(this.keys.map((key) => [key, ''])));
 
     readonly tree = form(this.model);
+
+    readonly fields = this.keys.map((key) => this.tree[key]);
 
     edit(key: string, value: string): void {
         this.tree[key]().value.set(value);
