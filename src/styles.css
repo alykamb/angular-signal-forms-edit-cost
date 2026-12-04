@@ -1,0 +1,16 @@
+body { font-family: system-ui, sans-serif; margin: 1.5rem; }
+table { border-collapse: collapse; margin-top: 1rem; }
+th, td { border: 1px solid #ccc; padding: 0.3rem 0.7rem; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+#stage { height: 0; overflow: hidden; }
+h2 { margin-top: 2rem; }
+.demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 2rem; }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }
+.cell { display: flex; flex-direction: column; padding: 0.3rem; border: 1px solid #ccc; border-radius: 4px; }
+.cell.active { border-color: #1565c0; box-shadow: 0 0 0 1px #1565c0; }
+.cell input { width: 100%; box-sizing: border-box; }
+.cell small { color: #555; }
+.summary strong { font-size: 1.4rem; }
+table.states { margin-top: 1rem; font-size: 0.9rem; }
+table.states caption { text-align: left; color: #555; margin-bottom: 0.3rem; }
+table.states td { text-align: left; padding: 0.15rem 0.6rem; }
