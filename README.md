@@ -41,27 +41,27 @@ Every case renders N text inputs, then writes 20 different values, one field at 
 | --- | --- |
 | Reactive forms | `<reactive-field [control]>`, with `[formControl]` inside |
 | Signal forms, a component per field | `<signal-field [field]>`, with `[formField]` inside |
-| Signal forms, directly in the `@for` | `<input [formField]="tree[key]">` in the `@for` |
+
+The fields are in components of their own on purpose, so that what is measured is the cost in `@angular/forms` and not
+how the rows of an `@for` are refreshed.
 
 ## Result
 
 Chromium, Apple silicon, production build, milliseconds for the 20 edits:
 
-| Fields | Reactive forms | Signal forms, component per field | Signal forms, directly in the `@for` |
-| --- | --- | --- | --- |
-| 100 | 1.2 | 10.0 | 12.0 |
-| 500 | 3.9 | 34.6 | 46.4 |
-| 1500 | 11.8 | 89.3 | 126.4 |
+| Fields | Reactive forms | Signal forms |
+| --- | --- | --- |
+| 100 | 1.2 | 10.0 |
+| 500 | 3.9 | 34.6 |
+| 1500 | 11.8 | 89.3 |
 
-Absolute numbers move 20–50% between runs on a laptop, and the 100-field row the most (the "directly in the `@for`"
-case measured 12 to 22 ms in different runs). The ratios at 500 and 1500 fields do not. Initialisation goes the other way: reactive
-forms need about 680 ms for 1500 fields, signal forms about 25 ms.
+Absolute numbers move 20–50% between runs on a laptop, and the 100-field row the most. The ratios at 500 and 1500
+fields do not. Initialisation goes the other way: reactive forms need about 680 ms for 1500 fields, signal forms about
+25 ms.
 
 ## Where the time goes
 
-Two separate things, both visible in the source of 22.3.2 (and on `main`).
-
-**1. `@angular/forms`.** `deepSignal` (`packages/forms/signals/src/util/deep_signal.ts`) makes the value of each child
+`deepSignal` (`packages/forms/signals/src/util/deep_signal.ts`) makes the value of each child
 `computed(() => source()[prop()])`, and the children map of a parent is a `linkedSignal` over the same value
 (`FieldNodeStructure.createChildrenMap`). A write to one field marks the value of every sibling dirty and everything
 that reads them: the state signals that `[formField]` reads, and the template of each field. They are then polled and
@@ -74,12 +74,3 @@ found unchanged. After one write in a 500-field form, `probeFanOut(500)` finds 5
 child value = computed(() => parent()[key])   500 fields: 0.314 ms/edit, 500 consumers dirty per edit
 independent signal per field                  500 fields: 0.007 ms/edit,   1 consumers dirty per edit
 ```
-
-**2. `@angular/core`.** `viewShouldHaveReactiveConsumer`
-(`packages/core/src/render3/reactive_lview_consumer.ts`) returns `false` for embedded views, so the signals that a row
-of an `@for` reads are tracked by the consumer of its component. When one changes, the component is refreshed and
-`refreshView` refreshes all its embedded views in global mode. In the "directly in the `@for`" case, one write runs the
-control update of all 500 inputs. This is the current design (#52476), and the third column is the one it affects:
-with a component per field each field has a consumer of its own.
-
-The two are independent. Fixing only the first leaves the third column slow; fixing only the second leaves the second.
