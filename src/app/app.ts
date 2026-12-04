@@ -145,7 +145,9 @@ const median = (values: number[]): number => [...values].sort((a, b) => a - b)[M
         <p>
             Each case renders N text inputs and then writes {{ edits }} values, one field at a time, calling
             <code>ApplicationRef.tick()</code> after every write. Only the write and the tick are timed. Times are the
-            median of {{ runs }} runs in milliseconds, for the {{ edits }} edits together.
+            median of {{ runs }} runs in milliseconds, for the {{ edits }} edits together. Reactive forms write the DOM
+            synchronously in <code>setValue()</code>, while signal forms update it during the tick, so the timed region
+            holds the model write plus change detection in both cases but not the same share of each.
         </p>
         <label>
             Fields
@@ -216,7 +218,7 @@ export class App {
             only,
         ) => this.#measureAll(count, only);
 
-        if (auto) {
+        if (this.options.includes(auto)) {
             this.fieldCount.set(auto);
             setTimeout(() => void this.run());
         }
@@ -225,14 +227,32 @@ export class App {
     async run(): Promise<void> {
         this.running.set(true);
         this.results.set([]);
-        this.results.set(await this.#measureAll(this.fieldCount()));
-        this.running.set(false);
+
+        try {
+            this.results.set(await this.#measureAll(this.fieldCount()));
+        } finally {
+            this.running.set(false);
+        }
     }
 
     async #measureAll(count: number, only?: number): Promise<readonly CaseResult[]> {
         const results: CaseResult[] = [];
 
-        for (const { name, type } of only === undefined ? CASES : [CASES[only]]) {
+        if (!Number.isInteger(count) || count < 1) {
+            throw new RangeError(`count must be a positive integer, got ${count}`);
+        }
+
+        if (only !== undefined && !Number.isInteger(only)) {
+            throw new RangeError(`only must be a case index between 0 and ${CASES.length - 1}, got ${only}`);
+        }
+
+        const cases = only === undefined ? CASES : CASES.slice(only, only + 1);
+
+        if (cases.length === 0) {
+            throw new RangeError(`only must be a case index between 0 and ${CASES.length - 1}, got ${only}`);
+        }
+
+        for (const { name, type } of cases) {
             await nextTask();
             results.push({ name, ...(await this.#measure(type, count)) });
         }
@@ -267,25 +287,29 @@ export class App {
 
         this.#applicationRef.attachView(ref.hostView);
 
-        const start = performance.now();
-
-        this.#applicationRef.tick();
-
-        const init = performance.now() - start;
+        const editedFields = Math.min(EDITED_FIELDS, keys.length);
+        let init = 0;
         let edit = 0;
 
-        for (let index = 0; index < EDITS; index++) {
-            await nextTask();
+        try {
+            const start = performance.now();
 
-            const editStart = performance.now();
-
-            ref.instance.edit(keys[keys.length - 1 - (index % EDITED_FIELDS)], `value ${index}`);
             this.#applicationRef.tick();
-            edit += performance.now() - editStart;
-        }
+            init = performance.now() - start;
 
-        ref.destroy();
-        host.remove();
+            for (let index = 0; index < EDITS; index++) {
+                await nextTask();
+
+                const editStart = performance.now();
+
+                ref.instance.edit(keys[keys.length - 1 - (index % editedFields)], `value ${index}`);
+                this.#applicationRef.tick();
+                edit += performance.now() - editStart;
+            }
+        } finally {
+            ref.destroy();
+            host.remove();
+        }
 
         return { init, edit };
     }
