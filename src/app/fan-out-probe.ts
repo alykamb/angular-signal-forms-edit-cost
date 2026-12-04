@@ -36,6 +36,10 @@ export const countDirtyConsumers = (injector: Injector, count: number): Record<s
     const tree = form(model, { injector });
     const result: Record<string, number> = {};
 
+    if (keys.length === 0) {
+        return result;
+    }
+
     for (const name of STATES) {
         const read = readerOf(name);
         const watches = keys.map((key) => {

@@ -2,7 +2,16 @@ import { createComputed, createSignal, createWatch, SIGNAL } from '@angular/core
 
 const FIELD_STATES = 16;
 const EDITS = 2000;
+const WARMUP_EDITS = 200;
+const EDITED_FIELDS = 50;
 const fieldCount = Number(process.argv[2] ?? 500);
+
+if (!Number.isInteger(fieldCount) || fieldCount < 1) {
+    console.error(`Usage: npm run graph <number of fields, a positive integer>, got "${process.argv[2]}"`);
+    process.exit(1);
+}
+
+const editedFields = Math.min(EDITED_FIELDS, fieldCount);
 const keys = Array.from({ length: fieldCount }, (_, index) => `field${index}`);
 
 const signalOf = (initial) => {
@@ -35,13 +44,17 @@ const build = (sharedParent) => {
     return { write, watches };
 };
 
-for (const sharedParent of [true, false]) {
+const measure = (sharedParent, edits) => {
     const { write, watches } = build(sharedParent);
     let dirtyViews = 0;
+    let writeTime = 0;
     const start = performance.now();
 
-    for (let edit = 0; edit < EDITS; edit++) {
-        write(keys[fieldCount - 1 - (edit % 50)], `value ${edit}`);
+    for (let edit = 0; edit < edits; edit++) {
+        const writeStart = performance.now();
+
+        write(keys[fieldCount - 1 - (edit % editedFields)], `value ${edit}`);
+        writeTime += performance.now() - writeStart;
 
         for (const watch of watches) {
             if (watch[SIGNAL].dirty) {
@@ -51,8 +64,20 @@ for (const sharedParent of [true, false]) {
         }
     }
 
-    const perEdit = (performance.now() - start) / EDITS;
+    return { total: performance.now() - start, writeTime, dirtyViews };
+};
+
+// Both cases are warmed up before either is timed, so the first one does not pay for the JIT.
+for (const sharedParent of [true, false]) {
+    measure(sharedParent, WARMUP_EDITS);
+}
+
+// The shared-parent write copies the whole model (O(N)); that is part of its cost, so it is reported separately.
+for (const sharedParent of [true, false]) {
+    const { total, writeTime, dirtyViews } = measure(sharedParent, EDITS);
     const label = sharedParent ? 'child value = computed(() => parent()[key]) ' : 'independent signal per field        ';
 
-    console.log(`${label} ${fieldCount} fields: ${perEdit.toFixed(3)} ms/edit, ${(dirtyViews / EDITS).toFixed(0)} consumers dirty per edit`);
+    console.log(
+        `${label} ${fieldCount} fields: ${(total / EDITS).toFixed(3)} ms/edit (${(writeTime / EDITS).toFixed(3)} of it the write itself), ${(dirtyViews / EDITS).toFixed(0)} consumers dirty per edit`,
+    );
 }

@@ -60,7 +60,7 @@ class DirtyTracker {
 }
 
 abstract class FanOutDemo {
-    readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+    protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
     readonly #trackers: DirtyTracker[] = [];
 
@@ -97,7 +97,7 @@ abstract class FanOutDemo {
     }
 
     #show(dirty: number[]): void {
-        const cells = this.#host.nativeElement.querySelectorAll('.cell');
+        const cells = this.host.querySelectorAll('.cell');
 
         this.marks.update((counts) => counts.map((count, index) => (dirty.includes(index) ? count + 1 : count)));
         this.lastDirty.set(dirty.length);
@@ -149,14 +149,20 @@ export class FanOutSignalForms extends FanOutDemo {
 
     #editing = false;
 
+    #editTimer: ReturnType<typeof setTimeout> | undefined;
+
     readonly model = signal<Record<string, string>>(Object.fromEntries(keys.map((key) => [key, ''])));
 
     readonly tree = form(this.model);
 
     constructor() {
         super();
-        inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener('input', () => this.#startEdit(), {
-            capture: true,
+        const onInput = (): void => this.#startEdit();
+
+        this.host.addEventListener('input', onInput, { capture: true });
+        inject(DestroyRef).onDestroy(() => {
+            this.host.removeEventListener('input', onInput, { capture: true });
+            clearTimeout(this.#editTimer);
         });
         this.trackCells(keys.map((key) => () => this.tree[key]().value()));
         STATES.forEach((state) => {
@@ -177,7 +183,8 @@ export class FanOutSignalForms extends FanOutDemo {
     #startEdit(): void {
         this.stateCounts.set({});
         this.#editing = true;
-        setTimeout(() => (this.#editing = false));
+        clearTimeout(this.#editTimer);
+        this.#editTimer = setTimeout(() => (this.#editing = false));
     }
 
     protected override onReset(): void {
