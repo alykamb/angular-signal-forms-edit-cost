@@ -55,26 +55,6 @@ class SignalField {
 }
 
 @Component({
-    selector: 'signal-form-inline-case',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormField],
-    template: `@for (key of keys; track key) {
-        <input [formField]="tree[key]" />
-    }`,
-})
-class SignalFormInlineCase implements EditableCase {
-    readonly keys = inject(KEYS);
-
-    readonly model = signal<Record<string, string>>(Object.fromEntries(this.keys.map((key) => [key, ''])));
-
-    readonly tree = form(this.model);
-
-    edit(key: string, value: string): void {
-        this.tree[key]().value.set(value);
-    }
-}
-
-@Component({
     selector: 'reactive-case',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [ReactiveField],
@@ -117,7 +97,6 @@ class SignalFormCase implements EditableCase {
 const CASES: ReadonlyArray<{ readonly name: string; readonly type: Type<EditableCase> }> = [
     { name: 'Reactive forms, [formControl]', type: ReactiveCase },
     { name: 'Signal forms, [formField] in a component per field', type: SignalFormCase },
-    { name: 'Signal forms, [formField] directly in the @for', type: SignalFormInlineCase },
 ];
 
 const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
