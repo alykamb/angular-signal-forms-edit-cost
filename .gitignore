@@ -3,3 +3,5 @@ dist
 dist-*
 .angular
 out-tsc
+test-results
+playwright-report

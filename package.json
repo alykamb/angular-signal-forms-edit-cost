@@ -6,7 +6,9 @@
         "start": "ng serve",
         "build": "ng build",
         "build:dev": "ng build --configuration development",
-        "graph": "node graph.mjs"
+        "start:prod": "ng serve --configuration production",
+        "test:e2e": "playwright test",
+        "profile": "node scripts/profile.mjs"
     },
     "dependencies": {
         "@angular/common": "22.3.2",
@@ -21,6 +23,7 @@
         "@angular/build": "22.3.0",
         "@angular/cli": "22.3.0",
         "@angular/compiler-cli": "22.3.2",
+        "playwright": "1.58.2",
         "typescript": "~6.0.3"
     }
 }

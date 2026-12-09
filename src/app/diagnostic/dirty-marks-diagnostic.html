@@ -1,0 +1,15 @@
+<p>
+    A field flashes when a signal that its input reads was <em>marked dirty</em>: Angular's signal graph marks a
+    signal when something it depends on may have changed, and finds out later whether it did. A flash does
+    <strong>not</strong> mean that the field's value changed, that its form state <code>dirty()</code> or
+    <code>touched()</code> changed, or that its input was re-rendered.
+</p>
+<p>
+    Each field is watched through the signals that <code>&lt;input [formField]&gt;</code> reads, and no others. The
+    watch adds one extra consumer per field, so this diagnostic is not part of the measured form and is only mounted
+    while it is turned on.
+</p>
+<div class="demo">
+    <section><app-shared-form-marks /></section>
+    <section><app-separate-forms-marks /></section>
+</div>

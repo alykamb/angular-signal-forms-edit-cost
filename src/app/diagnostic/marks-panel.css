@@ -1,0 +1,52 @@
+.cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
+    gap: 0.4rem;
+}
+
+.cell {
+    display: flex;
+    flex-direction: column;
+    padding: 0.3rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.cell input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.cell small {
+    color: #555;
+}
+
+.cell[data-flash='a'] {
+    animation: flash-a 0.8s;
+}
+
+.cell[data-flash='b'] {
+    animation: flash-b 0.8s;
+}
+
+@keyframes flash-a {
+    from { background-color: #ffd54f; }
+    to { background-color: transparent; }
+}
+
+/* A second animation with another name restarts the flash when the same cell is marked again. */
+@keyframes flash-b {
+    from { background-color: #ffd54f; }
+    to { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cell[data-flash] {
+        animation: none;
+    }
+}
+
+.summary strong {
+    font-size: 1.4rem;
+}

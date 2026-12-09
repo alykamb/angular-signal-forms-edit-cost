@@ -1,0 +1,31 @@
+<section aria-labelledby="example-heading">
+    <h2 id="example-heading">Editable form</h2>
+    <div class="settings">
+        <label>
+            Form type
+            <select #type [value]="formType()" (change)="formType.set(type.value)">
+                <option value="signal">Signal forms</option>
+                <option value="reactive">Reactive forms</option>
+            </select>
+        </label>
+        <label>
+            Fields
+            <select #count [value]="fieldCount()" (change)="fieldCount.set(+count.value)">
+                @for (option of fieldCounts; track option) {
+                    <option [value]="option" [selected]="option === fieldCount()">{{ option }}</option>
+                }
+            </select>
+        </label>
+    </div>
+    <p>Type in any field. All other field values should stay unchanged.</p>
+    <div class="example">
+        @switch (formType()) {
+            @case ('signal') {
+                <app-signal-form [fieldCount]="fieldCount()" />
+            }
+            @case ('reactive') {
+                <app-reactive-form [fieldCount]="fieldCount()" />
+            }
+        }
+    </div>
+</section>

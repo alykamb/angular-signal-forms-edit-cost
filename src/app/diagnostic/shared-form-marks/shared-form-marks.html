@@ -1,0 +1,11 @@
+<h3>One <code>form()</code> over {{ marks.size }} fields</h3>
+<p>Type in any field.</p>
+<div class="cells">
+    @for (cell of cells; track $index) {
+        <label class="cell" [attr.data-flash]="marks.flashOf($index)">
+            <input [formField]="cell" [attr.aria-label]="'Shared form field ' + ($index + 1)" />
+            <small>marked ×{{ marks.counts()[$index] }}</small>
+        </label>
+    }
+</div>
+<app-marks-summary [lastMarked]="marks.lastMarked()" [size]="marks.size" (reset)="marks.reset()" />

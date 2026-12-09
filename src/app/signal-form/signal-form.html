@@ -1,0 +1,7 @@
+<h3>One signal form with {{ fieldCount() }} fields</h3>
+<button type="button" (click)="appendToLastField()">Append to last field</button>
+<div class="fields">
+    @for (item of fields; track item.key) {
+        <app-signal-field [field]="item.field" [label]="'Field ' + ($index + 1)" />
+    }
+</div>

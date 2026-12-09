@@ -1,0 +1,62 @@
+<main>
+    <h1>Signal forms: edit cost in a large form</h1>
+    <p>
+        This reproduction investigates how editing one field scales with the number of fields in a single
+        signal form. Switch between signal forms and reactive forms, keeping the same field count and input structure.
+    </p>
+
+    <app-form-comparison />
+
+    <section aria-labelledby="profiling-heading">
+        <h2 id="profiling-heading">Reproduce and profile</h2>
+        <ol>
+            <li>Select a form type and field count. Only the selected form is mounted.</li>
+            <li>Type a few characters in the last field to warm up the edit path.</li>
+            <li>Record in the browser Performance panel while typing more characters into that same field.</li>
+            <li>Repeat with 100, 500, and 1500 fields, then with the other form type.</li>
+        </ol>
+        <p>
+            Use a production build for performance comparisons. Compare CPU work per input event, not the time
+            between keystrokes or the initial rendering of the form. The “Append to last field” button also lets
+            you profile an ordinary programmatic form update.
+        </p>
+    </section>
+
+    <section aria-labelledby="diagnostic-heading">
+        <h2 id="diagnostic-heading">Optional diagnostic: dirty marks</h2>
+        <p>
+            Shows which fields' signals are marked dirty by one edit. It is off by default, loaded on demand, and
+            removed when turned off. Keep it off while profiling.
+        </p>
+        <label>
+            <input
+                type="checkbox"
+                #diagnostic
+                [checked]="showDiagnostic()"
+                (change)="showDiagnostic.set(diagnostic.checked)"
+            />
+            Show the dirty-mark diagnostic
+        </label>
+        @if (showDiagnostic()) {
+            @defer {
+                <app-dirty-marks-diagnostic />
+            } @loading {
+                <p>Loading…</p>
+            }
+        }
+    </section>
+
+    <section aria-labelledby="scope-heading">
+        <h2 id="scope-heading">What this isolates</h2>
+        <p>
+            Each input has its own <code>OnPush</code> component. The form templates iterate stable field references;
+            they do not read the model value. There are no validators, aggregate-value displays, extra signal
+            consumers, or subscriptions. Angular handles input events and schedules rendering normally.
+        </p>
+        <p>
+            This page does not count signal-graph dirty marks. A signal being invalidated does not mean that an
+            untouched field's value, <code>dirty()</code>, or <code>touched()</code> changed, or that its DOM was rewritten.
+            The question is how much work an edit requires as the form grows.
+        </p>
+    </section>
+</main>
